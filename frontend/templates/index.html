@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Recommendation Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="hero-backdrop" id="heroBackdrop" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="container-fluid px-4 px-lg-5 d-flex align-items-center justify-content-between">
+      <div class="brand-mark">Movie Vector</div>
+      <a class="health-pill" href="#rowsSection">Browse catalog</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section d-flex align-items-center">
+      <div class="container-fluid px-4 px-lg-5">
+        <div class="hero-copy">
+          <span class="hero-kicker">Semantic discovery</span>
+          <h1>Search movies by feeling, theme, or story.</h1>
+          <p>Flask, ChromaDB, embeddings, and a cinematic interface tuned for fast discovery. Search, explore curated lanes, open details, and chat with Goku for grounded recommendations.</p>
+        </div>
+
+        <form id="searchForm" class="search-panel" autocomplete="off" aria-label="Movie search form">
+          <div class="industry-switch" role="radiogroup" aria-label="Select movie industry">
+            <span class="industry-label">Industry</span>
+            <label class="industry-option">
+              <input type="radio" name="industry" value="hollywood" checked>
+              <span>Hollywood</span>
+            </label>
+            <label class="industry-option">
+              <input type="radio" name="industry" value="bollywood">
+              <span>Bollywood</span>
+            </label>
+          </div>
+
+          <div class="search-input-wrap">
+            <input
+              id="queryInput"
+              name="query"
+              type="search"
+              class="form-control hero-search-input"
+              placeholder="Try: 'space survival', 'best sci-fi movies', 'Rajkumar Hirani', 'feel-good drama'"
+              aria-label="Search movies"
+            >
+            <button type="submit" class="btn btn-danger hero-search-btn">Search</button>
+          </div>
+
+          <div class="filter-row">
+            <div class="filter-group">
+              <label class="filter-label" for="genreSelect">Genre</label>
+              <select id="genreSelect" class="form-select filter-input" aria-label="Filter by genre">
+                <option value="">All genres</option>
+                <option value="Action">Action</option>
+                <option value="Adventure">Adventure</option>
+                <option value="Comedy">Comedy</option>
+                <option value="Crime">Crime</option>
+                <option value="Drama">Drama</option>
+                <option value="Family">Family</option>
+                <option value="Fantasy">Fantasy</option>
+                <option value="Music">Music</option>
+                <option value="Mystery">Mystery</option>
+                <option value="Romance">Romance</option>
+                <option value="Sci-Fi">Sci-Fi</option>
+                <option value="Sports">Sports</option>
+                <option value="Thriller">Thriller</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label" for="yearRangeSelect">Release period</label>
+              <select id="yearRangeSelect" class="form-select filter-input" aria-label="Filter by release period">
+                <option value="all">Any release year</option>
+                <option value="classic">Before 2000</option>
+                <option value="2000s">2000 to 2009</option>
+                <option value="2010s">2010 to 2019</option>
+                <option value="2020s">2020 and newer</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label" for="ratingSelect">Audience rating</label>
+              <select id="ratingSelect" class="form-select filter-input" aria-label="Filter by minimum rating">
+                <option value="0">Any rating</option>
+                <option value="7">7+ rating</option>
+                <option value="8">8+ rating</option>
+                <option value="9">9+ rating</option>
+              </select>
+            </div>
+          </div>
+          <div id="searchStatus" class="search-status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="content-shell" id="rowsSection">
+      <div class="container-fluid px-4 px-lg-5">
+        <section class="row-section">
+          <div class="section-header">
+            <h2>Recommended for you</h2>
+            <span class="section-subtitle">Fresh semantic matches from the catalog</span>
+          </div>
+          <div id="recommendedRow" class="movie-row"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="section-header">
+            <h2>Trending movies</h2>
+            <span class="section-subtitle">Big stories with momentum</span>
+          </div>
+          <div id="trendingRow" class="movie-row"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="section-header">
+            <h2>Popular sci-fi</h2>
+            <span class="section-subtitle">Mind-bending futures, space, and spectacle</span>
+          </div>
+          <div id="sciFiRow" class="movie-row"></div>
+        </section>
+
+        <section class="row-section">
+          <div class="section-header">
+            <h2>Top rated movies</h2>
+            <span class="section-subtitle">High-rated picks from the dataset</span>
+          </div>
+          <div id="topRatedRow" class="movie-row"></div>
+        </section>
+
+        <section class="row-section search-results-section">
+          <div class="section-header">
+            <h2>Search results</h2>
+            <span class="section-subtitle">Filtered server-side, rendered instantly client-side</span>
+          </div>
+          <div id="resultsGrid" class="movie-grid"></div>
+          <div id="emptyState" class="empty-state d-none">No matching movies yet. Try broader keywords or relax the filters.</div>
+          <div class="text-center pt-3">
+            <button id="loadMoreBtn" class="btn btn-outline-light d-none" type="button">Load more</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal fade movie-modal" id="movieModal" tabindex="-1" aria-labelledby="movieModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header border-0">
+          <h2 class="modal-title h4" id="movieModalLabel">Movie details</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="modalContent" class="modal-layout"></div>
+          <section class="similar-section">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h3 class="h5 mb-0">Similar picks</h3>
+              <button id="showSimilarBtn" class="btn btn-sm btn-danger" type="button">Show similar</button>
+            </div>
+            <div id="similarRow" class="similar-row"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button id="chatToggle" class="chat-toggle" type="button" aria-label="Open Goku movie assistant">&#128172;</button>
+  <section id="chatWidget" class="chat-widget d-none" aria-label="Goku movie assistant">
+    <header class="chat-header">
+      <div>
+        <strong>Goku</strong>
+        <span>Movie Assistant</span>
+      </div>
+      <button id="chatClose" class="chat-close" type="button" aria-label="Close chat">&times;</button>
+    </header>
+    <div id="chatMessages" class="chat-messages"></div>
+    <div id="chatTyping" class="chat-typing d-none">Goku is typing...</div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" type="text" class="form-control chat-input" placeholder="Ask Goku about movies...">
+      <button type="submit" class="btn btn-danger chat-send">Send</button>
+    </form>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
